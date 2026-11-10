@@ -80,3 +80,6 @@ nohup.out
 */.#*
 *.smt2
 .DS_Store
+
+.direnv
+__pycache__/
