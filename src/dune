@@ -95,6 +95,7 @@
   PrintBase
   PrintPure
   PrintSymbolicAst
+  PrintTsIr
   ProgressBar
   Pure
   PureErrors
@@ -104,6 +105,8 @@
   PureMicroPassesGeneral
   PureMicroPassesLoops
   PureMicroPassesPrettyNames
+  PureToTsIr
+  PureToVeil
   PureTypeCheck
   PureUtils
   RegionsHierarchy
@@ -122,6 +125,8 @@
   SynthesizeSymbolic
   TranslateCore
   Translate
+  TsIr
+  TsIrToVeil
   TypesAnalysis
   Types
   TypesUtils

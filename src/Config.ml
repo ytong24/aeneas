@@ -231,6 +231,11 @@ let lean_gen_lakefile = ref false
 (** Only for Lean: emit a translation.json file alongside the Lean files. *)
 let emit_json = ref false
 
+(** Only for Lean: Veil mode. Also translate the crate's implementation of
+    [stateright::Model] to a Veil module (the Ironwright compiler, see
+    [src/ironwright]). *)
+let veil = ref false
+
 (** If true, treat the unit functions (function taking no inputs and returning
     no outputs) as unit tests: evaluate them with the interpreter and check that
     they don't panic. *)

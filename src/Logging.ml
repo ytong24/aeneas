@@ -125,6 +125,9 @@ let simplify_aggregates_unchanged_fields_log =
 (** Logger for ExtractBase *)
 let extract_log = create_logger "Extract"
 
+(** Logger for the Ironwright compiler (Veil mode, see [src/ironwright]) *)
+let ironwright_log = create_logger "Ironwright"
+
 (** Logger for ExtractBuiltin *)
 let builtin_log = create_logger "Builtin"
 

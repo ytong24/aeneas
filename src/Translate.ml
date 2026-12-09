@@ -1714,6 +1714,10 @@ let extract_translated_crate (filename : string) (dest_dir : string)
       ctx trans_trait_impls
   in
 
+  (* Veil mode: translate the crate's Stateright model to Veil (the names of the
+     declarations are registered above) *)
+  if !Config.veil then PureToVeil.translate ctx;
+
   let module_delimiter =
     match Config.backend () with
     | FStar -> "."
