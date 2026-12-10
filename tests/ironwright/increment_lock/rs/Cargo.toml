@@ -1,14 +1,14 @@
 [package]
-name = "increment"
+name = "increment_lock"
 version = "0.1.0"
 edition = "2021"
 
 [lib]
-name = "increment"
-path = "src/increment.rs"
+name = "increment_lock"
+path = "src/increment_lock.rs"
 
 [dependencies]
 # External dependency (not a workspace member) -> Charon leaves it opaque and
 # only translates this crate's own code. `main()` was removed, so stateright is
 # the only dependency the model code needs.
-stateright = { path = "../../../../stateright" }
+stateright = { path = "../../../../../stateright" }

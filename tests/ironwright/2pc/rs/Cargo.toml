@@ -10,7 +10,7 @@ path = "src/2pc.rs"
 [dependencies]
 # stateright is an *external* dependency (not a workspace member), so Charon
 # leaves it opaque and only translates this crate's own code.
-stateright = { path = "../../../../stateright" }
+stateright = { path = "../../../../../stateright" }
 # Used only by `main()` in 2pc.rs; kept so the file translates verbatim.
 pico-args = "0.5"
 env_logger = "0.11"

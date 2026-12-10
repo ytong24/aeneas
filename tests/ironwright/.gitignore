@@ -1,0 +1,5 @@
+# The outputs of run.sh: of each case study, only the crate (rs/) is committed
+/*/llbc/
+/*/pure/
+/*/tsir/
+/*/veil/
