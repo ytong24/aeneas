@@ -70,7 +70,7 @@ let model_to_string (env : fmt_env) (m : model) : string =
         List.map (fun i -> "  init\n" ^ updates_to_string env "    " i) m.inits
   in
   String.concat "\n"
-    ([ "model" ]
+    ([ "model " ^ m.name ]
     @ List.map (decl "const") m.consts
     @ List.map (decl "var") m.vars
     @ inits

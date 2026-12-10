@@ -487,6 +487,10 @@ let () =
     fail_with_error "The -emit-json option is valid only for the Lean backend";
   if !veil && not (backend () = Lean) then
     fail_with_error "The -veil option is valid only for the Lean backend";
+  (* The Veil module imports the [Funs] module *)
+  check_arg_implies !veil "-veil" !split_files "-split-files";
+  (* Veil mode generates a lakefile which requires Veil *)
+  if !veil then lean_gen_lakefile := true;
 
   check_arg_implies !diagnose_detailed "-diagnose-detailed"
     !diagnose_micro_passes "-diagnose-micro-passes";

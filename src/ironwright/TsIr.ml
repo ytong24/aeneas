@@ -8,10 +8,9 @@ open Pure
 
 type field = {
   field_id : field_id;  (** Its position in the Rust struct. *)
-  name : string;  (** Its Rust name. *)
   var : fvar;
-      (** The variable that stands for the field in Pure expressions; its type
-          is the field's type. *)
+      (** The variable that stands for the field in Pure expressions: its
+          basename is the field's Rust name, and its type the field's type. *)
 }
 [@@deriving show]
 
@@ -52,6 +51,7 @@ type action = {
 
 (** A Stateright model: an impl of [stateright::Model]. *)
 type model = {
+  name : string;  (** The Rust name of the type implementing [Model]. *)
   consts : field list;  (** The fields of [self], which no method modifies. *)
   vars : field list;  (** The fields of [Model::State]. *)
   inits : init list;  (** One per state returned by [init_states]. *)

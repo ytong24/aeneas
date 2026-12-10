@@ -25,8 +25,6 @@ let unsupported (file : string) (line : int) (span : Meta.span option)
     (msg : string) : 'a =
   Errors.craise_opt_span_silent file line span msg
 
-(** {1 Finding the model} *)
-
 (** The context of the analysis: the crate's declarations, which do not change
     during the analysis, and a supply of fresh variables. *)
 type ctx = {
@@ -163,8 +161,6 @@ let find_model_impl (ctx : ctx) : model_impl =
     next_state = method_decl "next_state";
   }
 
-(** {1 Flattening the types} *)
-
 let lookup_adt (ctx : ctx) (span : Meta.span) (what : string) (ty : ty) :
     type_decl * generic_args =
   match ty with
@@ -178,15 +174,14 @@ let lookup_adt (ctx : ctx) (span : Meta.span) (what : string) (ty : ty) :
       [%add_loc] unsupported (Some span)
         (what ^ " must be a type defined in the crate")
 
-let mk_field_var (ctx : ctx) (subst : subst) (i : int) (f : Pure.field) :
-    string * fvar =
+let mk_field_var (ctx : ctx) (subst : subst) (i : int) (f : Pure.field) : fvar =
   let name =
     match f.field_name with
     | Some name -> name
     | None -> "x" ^ string_of_int i
   in
   let ty = ty_substitute subst f.field_ty in
-  (name, { id = ctx.fresh_fvar_id (); basename = Some name; ty })
+  { id = ctx.fresh_fvar_id (); basename = Some name; ty }
 
 (** The fields of a struct type, each with a fresh variable. *)
 let flatten_struct (ctx : ctx) (span : Meta.span) (what : string) (ty : ty) :
@@ -197,8 +192,7 @@ let flatten_struct (ctx : ctx) (span : Meta.span) (what : string) (ty : ty) :
       let subst = make_subst_from_generics decl.generics generics in
       List.mapi
         (fun i f ->
-          let name, var = mk_field_var ctx subst i f in
-          { field_id = FieldId.of_int i; name; var })
+          { field_id = FieldId.of_int i; var = mk_field_var ctx subst i f })
         fields
   | Enum _ | Opaque ->
       [%add_loc] unsupported (Some span) (what ^ " must be a struct")
@@ -214,9 +208,7 @@ let action_skeletons (ctx : ctx) (span : Meta.span) (ty : ty) : action list =
         (fun i (v : variant) ->
           let params =
             List.mapi
-              (fun j f ->
-                let _, pvar = mk_field_var ctx subst j f in
-                { pvar })
+              (fun j f -> { pvar = mk_field_var ctx subst j f })
               v.fields
           in
           {
@@ -230,15 +222,23 @@ let action_skeletons (ctx : ctx) (span : Meta.span) (ty : ty) : action list =
   | Struct _ | Opaque ->
       [%add_loc] unsupported (Some span) "Model::Action must be an enum"
 
+(** The Rust name of the type implementing [Model]: the last identifier of its
+    path. *)
+let model_name (ctx : ctx) (span : Meta.span) (ty : ty) : string =
+  let decl, _ = lookup_adt ctx span "the type implementing Model" ty in
+  let name = LlbcAstUtils.strip_target_suffix decl.item_meta.name in
+  TypesUtils.as_ident (Collections.List.last name)
+
 (** The TS-IR of the crate's Stateright model, from the translated functions
-    [trans_funs] (after all the micro-passes). Raises [CFailure] (without
+    [trans_funs] (after all the micro-passes), and the span of the impl of
+    [Model] (for the error messages of the emission). Raises [CFailure] (without
     registering an Aeneas error) if the crate has no model, or if the model is
     not supported. *)
 let translate_model (trans_ctx : trans_ctx)
     (type_decls : type_decl TypeDeclId.Map.t)
     (trait_decls : trait_decl TraitDeclId.Map.t)
     (trait_impls : trait_impl TraitImplId.Map.t)
-    (trans_funs : pure_fun_translation FunDeclId.Map.t) : model =
+    (trans_funs : pure_fun_translation FunDeclId.Map.t) : model * Meta.span =
   let _, fresh_fvar_id = FVarId.fresh_stateful_generator () in
   let ctx =
     {
@@ -252,9 +252,11 @@ let translate_model (trans_ctx : trans_ctx)
   in
   let m = find_model_impl ctx in
   let span = m.impl.item_meta.span in
-  {
-    consts = flatten_struct ctx span "the type implementing Model" m.model_ty;
-    vars = flatten_struct ctx span "Model::State" m.state_ty;
-    inits = [] (* Not analyzed yet *);
-    actions = action_skeletons ctx span m.action_ty;
-  }
+  ( {
+      name = model_name ctx span m.model_ty;
+      consts = flatten_struct ctx span "the type implementing Model" m.model_ty;
+      vars = flatten_struct ctx span "Model::State" m.state_ty;
+      inits = [] (* Not analyzed yet *);
+      actions = action_skeletons ctx span m.action_ty;
+    },
+    span )

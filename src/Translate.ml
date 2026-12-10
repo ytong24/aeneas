@@ -1714,10 +1714,6 @@ let extract_translated_crate (filename : string) (dest_dir : string)
       ctx trans_trait_impls
   in
 
-  (* Veil mode: translate the crate's Stateright model to Veil (the names of the
-     declarations are registered above) *)
-  if !Config.veil then PureToVeil.translate ctx;
-
   let module_delimiter =
     match Config.backend () with
     | FStar -> "."
@@ -2145,6 +2141,16 @@ let extract_translated_crate (filename : string) (dest_dir : string)
      in
      extract_file gen_config ctx file_info);
 
+  (* Veil mode: translate the crate's Stateright model to a Veil module, next to
+     the Lean files (Veil mode implies [-split-files]) *)
+  let veil_written =
+    !Config.veil
+    && PureToVeil.translate ctx
+         ~filename:(extract_filebasename ^ "Veil" ^ ext)
+         ~imports:[ import_prefix ^ "Funs" ]
+         ~namespace
+  in
+
   (* Emit translation.json. *)
   EmitJson.write_if_enabled ~crate_name:crate.name
   |> Option.iter (fun path -> log#linfo (lazy ("Generated: " ^ path)));
@@ -2178,7 +2184,7 @@ let extract_translated_crate (filename : string) (dest_dir : string)
       (*
        * Generate the lakefile.lean file, if the user asks for it
        *)
-      if !Config.lean_gen_lakefile then (
+      if !Config.lean_gen_lakefile && not !Config.veil then (
         (* Open the file *)
         let filename = Filename.concat dest_dir "lakefile.lean" in
         let out = open_out filename in
@@ -2208,7 +2214,15 @@ let extract_translated_crate (filename : string) (dest_dir : string)
         close_out out;
 
         (* Logging *)
-        log#linfo (lazy ("Generated: " ^ filename)))
+        log#linfo (lazy ("Generated: " ^ filename)));
+
+      (* Veil mode: a lakefile which also requires Veil, and builds the Veil
+         module *)
+      if !Config.lean_gen_lakefile && !Config.veil then
+        PureToVeil.write_lakefile ~dest_dir
+          ~package_name:(StringUtils.to_snake_case crate_name)
+          ~lib_name:crate_name
+          ~root:(import_prefix ^ if veil_written then "Veil" else "Funs")
 
 (** Translate a crate and write the synthesized code to an output file. *)
 let translate_crate (filename : string) (dest_dir : string)
