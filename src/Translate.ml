@@ -1466,6 +1466,25 @@ let extract_file (config : gen_config) (ctx : gen_ctx) (fi : extract_file_info)
   (* Flush and close the file *)
   close_out out
 
+(** What {!after_extraction} receives: the extraction context, and where and
+    under which names the files were extracted. *)
+type extraction_info = {
+  ctx : ExtractBase.extraction_ctx;
+  dest_dir : string;  (** The directory of the extracted files *)
+  file_basename : string;
+      (** The prefix of the extracted file names (e.g., ["dest/Crate/"]) *)
+  import_prefix : string;
+      (** The prefix of the module names (e.g., ["Crate."]) *)
+  namespace : string;
+  crate_name : string;
+  ext : string;  (** The extension of the extracted files (e.g., [".lean"]) *)
+}
+
+(** Called once the files are extracted, before the build files are generated.
+    Lets a tool which uses Aeneas as a library read the translated crate. Does
+    nothing by default. *)
+let after_extraction : (extraction_info -> unit) ref = ref (fun _ -> ())
+
 let extract_translated_crate (filename : string) (dest_dir : string)
     (subdir : string option) (crate : crate) (trans_ctx : trans_ctx)
     (trans_crate : translated_crate) (extracted_opaque : bool ref) : unit =
@@ -2141,6 +2160,17 @@ let extract_translated_crate (filename : string) (dest_dir : string)
        }
      in
      extract_file gen_config ctx file_info);
+
+  !after_extraction
+    {
+      ctx;
+      dest_dir = full_dest_dir;
+      file_basename = extract_filebasename;
+      import_prefix;
+      namespace;
+      crate_name;
+      ext;
+    };
 
   (* Emit translation.json. *)
   EmitJson.write_if_enabled ~crate_name:crate.name
